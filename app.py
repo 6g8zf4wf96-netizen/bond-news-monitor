@@ -123,4 +123,4 @@ except Exception as error:
     with st.expander("Техническая информация"):
         st.code(str(error))
 
-st.caption(
+st.caption("Данные из открытых источников. Не торговая рекомендация.")
