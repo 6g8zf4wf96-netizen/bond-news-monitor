@@ -1,5 +1,5 @@
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from html import unescape
 import re
 
@@ -88,8 +88,27 @@ try:
 
     st.caption(f"Успешная загрузка: {loaded_at}")
     shown = 0
-
+    period = st.selectbox(
+        "Период публикаций",
+        ["За 7 дней", "Сегодня", "Вся доступная лента"],
+    )
+    msk = timezone(timedelta(hours=3))
+    today = datetime.now(msk).date()
     for entry in entries:
+        published = entry.get("published_parsed")
+        if period != "Вся доступная лента":
+            if not published:
+                continue
+            published_date = datetime(
+                *published[:6], tzinfo=timezone.utc
+            ).astimezone(msk).date()
+            start_date = (
+                today
+                if period == "Сегодня"
+                else today - timedelta(days=6)
+            )
+            if not start_date <= published_date <= today:
+                continue
         title = entry.get("title", "Без заголовка")
         summary = unescape(
             re.sub("<[^>]+>", " ", entry.get("summary", ""))
