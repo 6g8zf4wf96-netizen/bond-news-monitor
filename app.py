@@ -1,5 +1,5 @@
-
 from datetime import datetime, timezone, timedelta
+from decimal import Decimal
 from html import unescape
 import re
 
@@ -7,6 +7,7 @@ import feedparser
 import requests
 import certifi
 import streamlit as st
+
 
 st.set_page_config(
     page_title="Монитор облигаций",
@@ -47,7 +48,8 @@ keywords = (
     "инфляц",
     "набиуллин",
     "заботкин",
-    "денежно-кредитной политик", "денежно-кредитная политик",
+    "денежно-кредитной политик",
+    "денежно-кредитная политик",
     "инфляционные ожидания",
     "инфляционных ожиданий",
     "ценовые ожидания",
@@ -95,21 +97,27 @@ try:
     )
     msk = timezone(timedelta(hours=3))
     today = datetime.now(msk).date()
+
     for entry in entries:
         published = entry.get("published_parsed")
+
         if period != "Вся доступная лента":
             if not published:
                 continue
+
             published_date = datetime(
                 *published[:6], tzinfo=timezone.utc
             ).astimezone(msk).date()
+
             start_date = (
                 today
                 if period == "Сегодня"
                 else today - timedelta(days=6)
             )
+
             if not start_date <= published_date <= today:
                 continue
+
         title = entry.get("title", "Без заголовка")
         summary = unescape(
             re.sub("<[^>]+>", " ", entry.get("summary", ""))
@@ -154,6 +162,7 @@ except Exception as error:
         st.code(str(error))
 
 st.caption("Данные из открытых источников. Не торговая рекомендация.")
+
 st.divider()
 st.subheader("П1 — инфляция Росстата")
 
@@ -195,3 +204,119 @@ if st.button("Проверить подключение к Росстату"):
         )
         with st.expander("Техническая информация"):
             st.code(str(error))
+
+
+# Личные количества читаются только из Secrets.
+st.divider()
+st.subheader("Купоны — декабрь 2026")
+
+st.warning(
+    "Плановый календарь из рабочего справочника. "
+    "Даты и суммы не сверены с официальными условиями выпусков. "
+    "Это не подтверждение фактического зачисления."
+)
+st.caption(
+    "Суммы до возможного налога. ОФЗ, амортизация и возврат "
+    "номинала пока не включены. Выходные даты не переносились."
+)
+
+# Дата, название, ISIN, купон на одну облигацию.
+# None означает неизвестную сумму, а не нулевую выплату.
+december_coupons = [
+    ("03.12.2026", "ВУШ 1Р4", "RU000A10BS76", "16.64"),
+    ("10.12.2026", "СЕЛЛ-Сервис 1", "RU000A107GT6", "18.25"),
+    ("11.12.2026", "Атомэнергопром 11", "RU000A10EJQ7", "36.65"),
+    ("13.12.2026", "ТрансКонтейнер 2Р2", "RU000A10DG86", None),
+    ("14.12.2026", "Атомэнергопром 17", "RU000A10FP91", None),
+    ("15.12.2026", "Ростелеком Р23R", "RU000A10EBE0", "11.96"),
+    ("17.12.2026", "РЖД 1Р-41R", "RU000A10B495", "42.76"),
+    ("18.12.2026", "РЖД 1Р-38R", "RU000A10AZ60", "14.71"),
+    ("19.12.2026", "РЖД 1Р-52R", "RU000A10EN11", "11.92"),
+    ("19.12.2026", "АйДи Коллект 1Р5", "RU000A10BW88", "20.75"),
+    ("21.12.2026", "Газпром капитал 3Р7", "RU000A10DLE1", "12.74"),
+    ("22.12.2026", "Газпром нефть 5Р2R", "RU000A10DA66", None),
+    ("27.12.2026", "ГПБ 001Р-21Р", "RU000A104B46", "81.47"),
+    ("28.12.2026", "Газпром нефть 3Р15R", "RU000A10BK17", "1.64"),
+    ("30.12.2026", "МТС 2Р-07", "RU000A10B1N3", "12.00"),
+]
+
+
+def format_rubles(value):
+    return (
+        f"{value:,.2f}".replace(",", " ").replace(".", ",")
+        + " ₽"
+    )
+
+
+try:
+    portfolio = st.secrets["portfolio"]
+    quantities = {}
+
+    for _, _, isin, _ in december_coupons:
+        quantity = portfolio[isin]
+        if type(quantity) is not int or quantity < 0:
+            raise ValueError("Некорректное количество")
+        quantities[isin] = quantity
+
+except Exception:
+    st.error(
+        "Не удалось прочитать количества для календаря. "
+        "Проверьте раздел [portfolio] в Secrets: "
+        "для каждого выпуска нужно целое неотрицательное число. "
+        "Содержимое Secrets не публикуйте."
+    )
+
+else:
+    rows = []
+    total = Decimal("0")
+    unknown_count = 0
+
+    for payment_date, name, isin, coupon in december_coupons:
+        quantity = quantities[isin]
+
+        if quantity == 0:
+            continue
+
+        if coupon is None:
+            amount_text = "Неизвестно"
+            unknown_count += 1
+        else:
+            amount = Decimal(coupon) * quantity
+            total += amount
+            amount_text = format_rubles(amount)
+
+        rows.append({
+            "Дата по справочнику": payment_date,
+            "Выпуск": name,
+            "Шт.": quantity,
+            "Купон по позиции": amount_text,
+        })
+
+    if rows:
+        st.dataframe(
+            rows,
+            hide_index=True,
+            use_container_width=True,
+        )
+    else:
+        st.info("Нет позиций с положительным количеством.")
+
+    st.metric(
+        "Итого известных корпоративных купонов",
+        format_rubles(total),
+    )
+    st.caption(
+        "До возможного налога; только строки с известной суммой."
+    )
+
+    if unknown_count:
+        st.info(
+            f"Выплат с неизвестной суммой: {unknown_count}. "
+            "Они не включены в итог и не считаются нулевыми."
+        )
+
+    st.caption(
+        "13 и 27 декабря — воскресенье; 19 декабря — суббота. "
+        "Фактические сроки выплат требуют проверки условий выпусков."
+    )
+            
