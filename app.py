@@ -5,6 +5,7 @@ import re
 
 import feedparser
 import requests
+import certifi
 import streamlit as st
 
 st.set_page_config(
@@ -168,6 +169,7 @@ if st.button("Проверить подключение к Росстату"):
             response = requests.get(
                 "https://rosstat.gov.ru/statistics/price",
                 timeout=30,
+                verify=certifi.where(),
                 headers={"User-Agent": "BondNewsMonitor/1.0"},
             )
             response.raise_for_status()
