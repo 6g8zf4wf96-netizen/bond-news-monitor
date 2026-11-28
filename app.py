@@ -530,7 +530,14 @@ corporate_reference = [
 all_portfolio_rows = []
 portfolio_read_errors = []
 
-for issue, section, key, _, _ in ofz_reference:
+additional_ofz = [
+    ("26218", "ofz_quantities", "26218", None, None),
+    ("26221", "ofz_quantities", "26221", None, None),
+    ("46020", "ofz_quantities", "46020", None, None),
+    ("26247", "ofz_quantities", "26247", None, None),
+]
+
+for issue, section, key, _, _ in ofz_reference + additional_ofz:
     name = f"ОФЗ {issue}"
 
     try:
