@@ -356,7 +356,28 @@ for issue, section, key, date_text, coupon in ofz_reference:
         "kind": "ОФЗ",
     })
 
-events.sort(key=lambda item: (item["date"], item["name"]))
+# Дополнительные купоны ОФЗ из карточек брокера.
+# Официальная сверка пока не выполнена.
+extra_ofz_coupons = [
+    ("24.03.2027", "26218", "42.38"),
+    ("22.09.2027", "26218", "42.38"),
+    ("31.03.2027", "26221", "38.39"),
+    ("29.09.2027", "26221", "38.39"),
+    ("10.02.2027", "46020", "34.41"),
+    ("11.08.2027", "46020", "34.41"),
+    ("26.05.2027", "26247", "61.08"),
+    ("24.11.2027", "26247", "61.08"),
+]
+
+for date_text, issue, coupon in extra_ofz_coupons:
+    events.append({
+        "date": datetime.strptime(date_text, "%d.%m.%Y").date(),
+        "name": f"ОФЗ {issue}",
+        "section": "ofz_quantities",
+        "key": issue,
+        "coupon": coupon,
+        "kind": "ОФЗ",
+    })events.sort(key=lambda item: (item["date"], item["name"]))
 
 st.divider()
 st.subheader("Календарь купонов — выбор месяца")
