@@ -319,4 +319,99 @@ else:
         "13 и 27 декабря — воскресенье; 19 декабря — суббота. "
         "Фактические сроки выплат требуют проверки условий выпусков."
     )
+    st.divider()
+st.subheader("ОФЗ — купоны декабря 2026")
+
+st.caption(
+    "Даты и купоны сообщены пользователем из карточек брокера. "
+    "Официальная сверка пока не выполнена. "
+    "Суммы до возможного налога, не подтверждение зачисления."
+)
+
+ofz_december = [
+    ("02.12.2026", "26238", "35.40"),
+    ("23.12.2026", "26250", "59.84"),
+]
+
+try:
+    ofz_secrets = st.secrets["ofz_quantities"]
+    ofz_rows = []
+    ofz_total = Decimal("0")
+
+    for payment_date, issue, coupon in ofz_december:
+        quantity = ofz_secrets[issue]
+
+        if type(quantity) is not int or quantity < 0:
+            raise ValueError("Некорректное количество ОФЗ")
+
+        if quantity == 0:
+            continue
+
+        amount = Decimal(coupon) * quantity
+        ofz_total += amount
+
+        ofz_rows.append({
+            "Дата по карточке": payment_date,
+            "Выпуск": f"ОФЗ {issue}",
+            "Шт.": quantity,
+            "Купон на облигацию": format_rubles(Decimal(coupon)),
+            "Купон по позиции": format_rubles(amount),
+        })
+
+except Exception:
+    st.error(
+        "Не удалось прочитать количества ОФЗ. "
+        "Проверьте раздел [ofz_quantities] в Secrets: "
+        "нужны номера 26238 и 26250 и целые "
+        "неотрицательные количества. "
+        "Содержимое Secrets не публикуйте."
+    )
+
+else:
+    if ofz_rows:
+        st.dataframe(
+            ofz_rows,
+            hide_index=True,
+            use_container_width=True,
+        )
+    else:
+        st.info("Нет позиций ОФЗ с положительным количеством.")
+
+    st.metric(
+        "Известные купоны ОФЗ за декабрь",
+        format_rubles(ofz_total),
+    )
+
+    # Пересчитываем корпоративную часть из Secrets,
+    # не записывая личные количества в публичный код.
+    try:
+        corporate_total = Decimal("0")
+        corporate_secrets = st.secrets["portfolio"]
+
+        for _, _, isin, coupon in december_coupons:
+            quantity = corporate_secrets[isin]
+
+            if type(quantity) is not int or quantity < 0:
+                raise ValueError("Некорректное количество")
+
+            if coupon is not None:
+                corporate_total += Decimal(coupon) * quantity
+
+    except Exception:
+        st.warning(
+            "Общий итог не рассчитан: "
+            "не удалось прочитать корпоративные позиции."
+        )
+
+    else:
+        st.metric(
+            "Всего известных купонов — декабрь 2026",
+            format_rubles(corporate_total + ofz_total),
+        )
+        st.caption(
+            "Корпоративные облигации + две выплаты ОФЗ. "
+            "Три корпоративных купона с неизвестной суммой, "
+            "амортизация и возврат номинала не включены. "
+            "Налог не вычитался."
+        )
             
