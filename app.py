@@ -496,3 +496,107 @@ st.caption(
     "После изменения количества пересчитаются и прошлые месяцы. "
     "Календарь не является реестром фактических поступлений."
 )
+st.divider()
+st.subheader("Весь портфель — ОФЗ и корпоративные облигации")
+
+st.caption(
+    "Текущие количества из Secrets, независимо от месяца календаря. "
+    "Справочник выпусков из переписки; официальная сверка "
+    "идентификаторов пока не выполнена."
+)
+
+corporate_reference = [
+    ("ГПБ 001Р-21Р", "RU000A104B46"),
+    ("РЖД 1Р-38R", "RU000A10AZ60"),
+    ("РЖД 1Р-52R", "RU000A10EN11"),
+    ("РЖД БО1Р1R", "RU000A0JXN05"),
+    ("РЖД 1Р-41R", "RU000A10B495"),
+    ("Атомэнергопром 17", "RU000A10FP91"),
+    ("Атомэнергопром 11", "RU000A10EJQ7"),
+    ("Газпром капитал 3Р7", "RU000A10DLE1"),
+    ("АйДи Коллект 1Р5", "RU000A10BW88"),
+    ("Газпром нефть 3Р15R", "RU000A10BK17"),
+    ("Газпром нефть 5Р2R", "RU000A10DA66"),
+    ("ТрансКонтейнер 2Р2", "RU000A10DG86"),
+    ("РОСЭКСИМБАНК 2Р5", "RU000A108ZT4"),
+    ("МТС 2Р-07", "RU000A10B1N3"),
+    ("Ростелеком Р23R", "RU000A10EBE0"),
+    ("Эталон Фин1", "RU000A105VU7"),
+    ("СЕЛЛ-Сервис 1", "RU000A107GT6"),
+    ("Нафтатранс плюс БО4", "RU000A105CF8"),
+    ("ВУШ 1Р4", "RU000A10BS76"),
+]
+
+all_portfolio_rows = []
+portfolio_read_errors = []
+
+for issue, section, key, _, _ in ofz_reference:
+    name = f"ОФЗ {issue}"
+
+    try:
+        quantity = read_quantity(section, key)
+    except Exception:
+        portfolio_read_errors.append(name)
+        continue
+
+    if quantity > 0:
+        all_portfolio_rows.append({
+            "Тип": "ОФЗ",
+            "Выпуск": name,
+            "ISIN / номер выпуска": issue,
+            "Количество, шт.": quantity,
+            "Примечание": "",
+        })
+
+for name, isin in corporate_reference:
+    try:
+        quantity = read_quantity("portfolio", isin)
+    except Exception:
+        portfolio_read_errors.append(name)
+        continue
+
+    if quantity > 0:
+        note = ""
+        if isin == "RU000A105CF8":
+            note = (
+                "Статус обязательств не установлен; "
+                "будущие поступления не заложены"
+            )
+
+        all_portfolio_rows.append({
+            "Тип": "Корпоративные",
+            "Выпуск": name,
+            "ISIN / номер выпуска": isin,
+            "Количество, шт.": quantity,
+            "Примечание": note,
+        })
+
+if all_portfolio_rows:
+    st.dataframe(
+        all_portfolio_rows,
+        hide_index=True,
+        use_container_width=True,
+    )
+
+    ofz_count = sum(
+        row["Тип"] == "ОФЗ"
+        for row in all_portfolio_rows
+    )
+    corporate_count = sum(
+        row["Тип"] == "Корпоративные"
+        for row in all_portfolio_rows
+    )
+
+    st.caption(
+        f"Выпусков в таблице: {len(all_portfolio_rows)}. "
+        f"ОФЗ: {ofz_count}; корпоративных: {corporate_count}."
+    )
+else:
+    st.info("Нет прочитанных позиций с положительным количеством.")
+
+if portfolio_read_errors:
+    st.error(
+        "Не удалось прочитать количества: "
+        + ", ".join(portfolio_read_errors)
+        + ". Проверьте Secrets, не публикуя их содержимое."
+    )
