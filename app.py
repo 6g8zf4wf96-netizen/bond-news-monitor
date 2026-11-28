@@ -377,7 +377,9 @@ for date_text, issue, coupon in extra_ofz_coupons:
         "key": issue,
         "coupon": coupon,
         "kind": "ОФЗ",
-    })events.sort(key=lambda item: (item["date"], item["name"]))
+    })
+
+events.sort(key=lambda item: (item["date"], item["name"]))
 
 st.divider()
 st.subheader("Календарь купонов — выбор месяца")
