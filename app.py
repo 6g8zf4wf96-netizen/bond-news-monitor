@@ -153,3 +153,43 @@ except Exception as error:
         st.code(str(error))
 
 st.caption("Данные из открытых источников. Не торговая рекомендация.")
+st.divider()
+st.subheader("П1 — инфляция Росстата")
+
+st.link_button(
+    "Открыть раздел «Цены» Росстата",
+    "https://rosstat.gov.ru/statistics/price",
+    use_container_width=True,
+)
+
+if st.button("Проверить подключение к Росстату"):
+    try:
+        with st.spinner("Проверяем доступ…"):
+            response = requests.get(
+                "https://rosstat.gov.ru/statistics/price",
+                timeout=30,
+                headers={"User-Agent": "BondNewsMonitor/1.0"},
+            )
+            response.raise_for_status()
+
+        page = response.text.lower()
+        if "росстат" in page and "цен" in page:
+            st.success(
+                "Страница доступна. Можно переходить "
+                "к настройке сбора публикаций."
+            )
+        else:
+            st.warning(
+                "Ответ получен, но содержимое страницы "
+                "нужно проверить. Сбор ещё не подключён."
+            )
+
+        st.caption(f"Код ответа: {response.status_code}")
+
+    except requests.RequestException as error:
+        st.error(
+            "Сервер приложения не смог получить страницу. "
+            "Это не означает отсутствия новых данных."
+        )
+        with st.expander("Техническая информация"):
+            st.code(str(error))
