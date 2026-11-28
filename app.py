@@ -23,7 +23,7 @@ st.subheader("Официальные источники")
 sources = {
     "ЦБ — ставка, ожидания, выступления": "https://www.cbr.ru/",
     "Росстат — инфляция": "https://rosstat.gov.ru/",
-    "Минфин — аукционы ОФЗ": "https://minfin.gov.ru/",
+    "Минфин — аукционы ОФЗ": "https://minfin.gov.ru/ru/perfomance/public_debt/internal/operations/ofz/",
     "Мосбиржа — облигации": "https://www.moex.com/",
     "НРД — информация о выплатах": "https://www.nsd.ru/",
     "Раскрытие информации эмитентов": "https://www.e-disclosure.ru/",
