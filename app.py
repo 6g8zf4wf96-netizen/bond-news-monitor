@@ -243,7 +243,7 @@ st.divider()
 st.subheader("Все ОФЗ портфеля")
 
 st.caption(
-    "Пять выпусков независимо от выбранного месяца. "
+    "Девять выпусков независимо от выбранного месяца. "
     "Показана одна внесённая дата для каждого выпуска, "
     "а не полный график купонов. Источник — карточки брокера "
     "со слов пользователя. Официальная сверка не выполнена."
@@ -252,7 +252,14 @@ st.caption(
 ofz_rows = []
 ofz_missing = []
 
-for issue, section, key, date_text, coupon in ofz_reference:
+ofz_display_reference = ofz_reference + [
+    ("26218", "ofz_quantities", "26218", "24.03.2027", "42.38"),
+    ("26221", "ofz_quantities", "26221", "31.03.2027", "38.39"),
+    ("46020", "ofz_quantities", "46020", "10.02.2027", "34.41"),
+    ("26247", "ofz_quantities", "26247", "26.05.2027", "61.08"),
+]
+
+for issue, section, key, date_text, coupon in ofz_display_reference:
     try:
         quantity = read_quantity(section, key)
     except Exception:
