@@ -638,3 +638,43 @@ if portfolio_read_errors:
         + ", ".join(portfolio_read_errors)
         + ". Проверьте Secrets, не публикуя их содержимое."
     )
+st.divider()
+st.subheader("Архив документов — проверка подключения")
+
+if st.button("Проверить доступ к архиву"):
+    try:
+        import boto3
+        from botocore.config import Config
+
+        settings = st.secrets["yandex_storage"]
+
+        storage = boto3.client(
+            "s3",
+            endpoint_url=settings["endpoint_url"],
+            aws_access_key_id=settings["access_key_id"],
+            aws_secret_access_key=settings["secret_access_key"],
+            region_name="ru-central1",
+            config=Config(
+                signature_version="s3v4",
+                connect_timeout=10,
+                read_timeout=20,
+                retries={"max_attempts": 2},
+            ),
+        )
+
+        storage.list_objects_v2(
+            Bucket=settings["bucket"],
+            MaxKeys=1,
+        )
+
+        st.success(
+            "Доступ к списку файлов работает. "
+            "Загрузка и скачивание пока не проверены."
+        )
+
+    except Exception:
+        st.error(
+            "Подключение не удалось. Проверьте настройки "
+            "Secrets и права сервисного аккаунта. "
+            "Ключи не публикуйте."
+        )
